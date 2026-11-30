@@ -102,6 +102,18 @@
       ],
       "updated": "2026-11-17",
       "notes": "Postgres store (postgres.ts, over DATABASE_URL) replaces the lego's Supabase store; billing.ts adds a metadata option (project and env tags on Checkout, for the emergy.cloud webhook relay); the glue uses the fake Stripe only locally and answers 503 in a deployed environment without STRIPE_SECRET_KEY. No lego tests copied; tests/unit/billing.test.ts covers the adaptations."
+    },
+    {
+      "name": "version-endpoint",
+      "tech": "node",
+      "layer": "backend",
+      "version": "1.0.0",
+      "source": "1d464bc",
+      "paths": [
+        "website/src/lib/version"
+      ],
+      "updated": "2026-11-22",
+      "notes": "a template: no name, a project made from it sets its own in astro.config.mjs"
     }
   ]
 }

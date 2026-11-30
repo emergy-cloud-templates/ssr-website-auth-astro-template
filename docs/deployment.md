@@ -127,7 +127,8 @@ Supabase redirect URLs.
 
 - Lambda logs: CloudWatch log group `/<project>/<env>/website-ssr`, one JSON
   line per request (method, path, status, duration) plus app errors.
-- Deployed version: `https://<site>/version.txt` contains the commit SHA.
+- Deployed version: `https://<site>/version` returns JSON with the commit, its date and the build date (UTC),
+  the environment and whether the build had uncommitted changes. `/version.txt` holds the commit SHA alone.
 - GitHub **Deployments** page: current URL of each environment.
 
 ## Costs
