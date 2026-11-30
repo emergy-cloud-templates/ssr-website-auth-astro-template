@@ -5,6 +5,7 @@ import node from "@astrojs/node";
 import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import { versionEndpoint } from "./src/lib/version/integration.ts";
 
 const isBuild = process.argv.includes("build");
 
@@ -66,5 +67,5 @@ export default defineConfig({
     },
   },
 
-  integrations: [preact(), devUrlBanner()],
+  integrations: [preact(), devUrlBanner(), versionEndpoint()],
 });
