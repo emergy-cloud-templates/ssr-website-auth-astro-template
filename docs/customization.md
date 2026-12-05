@@ -4,8 +4,10 @@
 
 `website/src/config/site.ts` holds the name and description used by page
 titles, the sidebar, the auth pages and the local provider's emails. Replace
-`website/public/favicon.svg` and adjust the colors (Tailwind classes, the
-template uses `indigo-*` as its accent).
+`website/public/favicon.svg` and adjust the colours in
+`website/src/components/ui/theme.css` (the theme contract; the template ships
+Tailwind's indigo and gray), then refresh the root `DESIGN.md` to match (the
+drift test in `tests/unit/design-md.test.ts` fails until it does).
 
 Also update `name` / `description` / `repository` in `website/package.json`.
 

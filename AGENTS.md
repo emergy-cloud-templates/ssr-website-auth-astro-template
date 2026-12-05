@@ -9,7 +9,7 @@ Lambda) with Terraform and GitHub Actions. Docs: `README.md`, `docs/`.
 - `website/`: the Astro app (pnpm project). Run commands from here.
   - Shared building blocks are copied from the dvk-common library ("legos"),
     listed in `/.legos.json` with their version: `src/components/ui/`
-    (primitives and `theme.css`, the one place the design lives),
+    (primitives and `theme.css`, the one place the design values live),
     `src/components/auth-forms/`, `src/components/app-shell/`,
     `src/lib/api-route/`, `src/lib/supabase-auth/`. Each file starts with an
     `Adapted from /common/legos/...` stamp; their READMEs are in the library.
@@ -50,6 +50,10 @@ Lambda) with Terraform and GitHub Actions. Docs: `README.md`, `docs/`.
 - Colours: only the theme tokens of `src/components/ui/theme.css`
   (`bg-primary`, `text-content`, `border-line`...), never a palette shade, so
   one file restyles the whole app.
+- UI work: read [DESIGN.md](DESIGN.md) first (how the product looks); the
+  values live in `src/components/ui/theme.css` / `src/styles/global.css`, and
+  `tests/unit/design-md.test.ts` fails when they drift apart. A new project
+  restyles theme.css, then refreshes DESIGN.md and answers its TODO comments.
 - New protected pages: add the prefix to `PROTECTED_ROUTES` (`src/lib/auth.ts`).
 - New behavior needs tests: unit tests for logic and routes, a Playwright test
   for user flows (with `expectAccessible`).
