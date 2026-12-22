@@ -57,6 +57,9 @@ key into `process.env` (`ssr/loadSecrets.ts`):
   AWS console, or `aws secretsmanager put-secret-value`.
 - A change reaches running Lambdas at their next cold start; deploying (or
   updating the function configuration) forces it.
+- A missing, unreadable or malformed secret is logged and the site runs without
+  it. A temporary AWS error (throttling, the network) fails that request and the
+  next one reads again, so no Lambda stays up without its configuration.
 - Terraform deliberately does not manage the secret, so values never land in
   Terraform state.
 

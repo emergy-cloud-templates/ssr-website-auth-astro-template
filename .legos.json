@@ -5,8 +5,8 @@
       "name": "astro-ssr-lambda",
       "tech": "node",
       "layer": "backend",
-      "version": "2.0.0",
-      "source": "e1830c4",
+      "version": "2.2.0",
+      "source": "08a5d2a",
       "paths": [
         "website/ssr/lambda.js",
         "website/ssr/shim.js",
@@ -16,8 +16,8 @@
         "website/ssr/smoke-test.mjs",
         "website/scripts/prepare-aws.mjs"
       ],
-      "updated": "2026-10-28",
-      "notes": "This copy is the lego's origin; the smoke test keeps the template's auth checks. Diverges from the lego: loadSecrets.ts also reads the platform config (SSM SecureString PLATFORM_CONFIG_PARAM, /emergy/<project_id>/<env>) under the own secret, with @aws-sdk/client-ssm; to give back to the lego."
+      "updated": "2026-12-22",
+      "notes": "This copy is the lego's origin; the smoke test keeps the template's auth checks. Diverges from the lego: loadSecrets.ts also reads the platform config (SSM SecureString PLATFORM_CONFIG_PARAM, /emergy/<project_id>/<env>) under the own secret, with @aws-sdk/client-ssm; to give back to the lego. Its list of final errors also has the Parameter Store ones (an absent parameter is normal). 2.1.0 (scheduled tasks) not taken: nothing here runs on a schedule."
     },
     {
       "name": "ui-primitives",
