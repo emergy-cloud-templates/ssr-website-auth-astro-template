@@ -58,10 +58,10 @@ describe("loadSecrets", () => {
 
   it("is fail-soft when the platform config is missing or malformed, and never logs its value", async () => {
     secretsSend.mockResolvedValue({ SecretString: JSON.stringify({ A: "own" }) });
-    ssmSend.mockResolvedValue({ Parameter: { Value: "not json SENTINEL_VALUE" } });
+    ssmSend.mockResolvedValue({ Parameter: { Value: "SENTINEL_VALUE" } });
     await loadSecrets();
     expect(process.env.A).toBe("own");
-    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain("SENTINEL_VALUE");
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain("SENTINEL");
   });
 
   it.each([

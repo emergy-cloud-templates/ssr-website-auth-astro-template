@@ -5,8 +5,8 @@
       "name": "astro-ssr-lambda",
       "tech": "node",
       "layer": "backend",
-      "version": "3.0.0",
-      "source": "b71016f",
+      "version": "3.0.1",
+      "source": "6034086",
       "paths": [
         "website/ssr/lambda.js",
         "website/ssr/shim.js",

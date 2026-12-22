@@ -1,7 +1,7 @@
 // Loads this environment's runtime configuration at cold start: the project's own secret in AWS Secrets
 // Manager, then the platform config (an SSM SecureString the emergy.cloud platform delivers).
 // Bundled to loadSecrets.cjs by `pnpm prepare:aws` and called by lambda.js before the Astro app is imported.
-// Adapted from /common/legos/node/astro-ssr-lambda@3.0.0 (dvk-common b71016f), then extended here with the
+// Adapted from /common/legos/node/astro-ssr-lambda@3.0.1 (dvk-common 6034086), then extended here with the
 // platform config (see .legos.json). Change the lego, then pull it here with update-lego.
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
@@ -76,7 +76,8 @@ function withoutIt(what: string, error: unknown): null {
   const final = error instanceof SyntaxError || (error instanceof Error && FINAL_ERRORS.includes(error.name));
   console.warn(
     `[loadSecrets] Could not load ${what}, ${final ? "continuing without it" : "will try again"}:`,
-    error instanceof Error ? error.message : error,
+    // JSON's own message quotes the start of the text, so of the secret.
+    error instanceof SyntaxError ? "it is not a JSON object" : error instanceof Error ? error.message : error,
   );
   if (!final) throw error;
   return null;
