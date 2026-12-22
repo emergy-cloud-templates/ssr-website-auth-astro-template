@@ -1,4 +1,4 @@
-// Adapted from /common/legos/node/stripe-billing@1.0.0 (dvk-common dfb9868), glue/billing.ts. Owned by this project.
+// Adapted from /common/legos/node/stripe-billing@1.1.0 (dvk-common b778d51), glue/billing.ts. Owned by this project.
 // The one file of the lego that imports the Stripe SDK and Astro. Payments are off until STRIPE_SECRET_KEY is set
 // (the emergy.cloud platform delivers it, with STRIPE_WEBHOOK_SECRET, once the project's Payments service is ready);
 // local development uses an in-memory Stripe.
@@ -6,6 +6,7 @@ import { getSecret } from "astro:env/server";
 import Stripe from "stripe";
 
 import { getDb } from "~/lib/db";
+import { isLocal } from "~/lib/env";
 import {
   BillingError,
   createStripeBilling,
@@ -22,14 +23,9 @@ let stripe: Stripe | null = null;
 const dev = fakeStripe({ prices: [{ id: "price_dev_pro", lookup_key: "pro_monthly" }] });
 const memory = memoryBillingStore();
 
-/** Local development: no ENV (astro dev) or ENV=local. A deployed environment always has ENV (Terraform). */
-const isLocal = () => {
-  const env = getSecret("ENV");
-  return !env || env === "local";
-};
-
 const store: BillingStore = {
-  customerId: (u) => current().customerId(u),
+  // The one read that answers without a database: nobody has a customer there, and deleting an account asks it first.
+  customerId: async (u) => (getDb() || isLocal() ? current().customerId(u) : null),
   saveCustomer: (u, c) => current().saveCustomer(u, c),
   userIdForCustomer: (c) => current().userIdForCustomer(c),
   saveSubscription: (s) => current().saveSubscription(s),
@@ -37,7 +33,10 @@ const store: BillingStore = {
 };
 const current = (): BillingStore => {
   const sql = getDb();
-  return sql ? postgresBillingStore(() => sql) : memory;
+  if (sql) return postgresBillingStore(() => sql);
+  if (isLocal()) return memory;
+  // In memory the event would be gone with the Lambda container. Not a 2xx, so Stripe sends it again.
+  throw new BillingError("Payments have no database in this environment (DATABASE_URL).", 503);
 };
 
 export const billing = createStripeBilling({

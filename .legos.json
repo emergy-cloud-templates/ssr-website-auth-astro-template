@@ -92,16 +92,16 @@
       "name": "stripe-billing",
       "tech": "node",
       "layer": "backend",
-      "version": "1.0.0",
-      "source": "dfb9868",
+      "version": "1.1.0",
+      "source": "b778d51",
       "paths": [
         "website/src/lib/stripe-billing",
         "website/src/lib/billing.ts",
         "website/src/pages/api/billing",
         "website/src/pages/api/stripe"
       ],
-      "updated": "2026-11-17",
-      "notes": "Postgres store (postgres.ts, over DATABASE_URL) replaces the lego's Supabase store; billing.ts adds a metadata option (project and env tags on Checkout, for the emergy.cloud webhook relay); the glue uses the fake Stripe only locally and answers 503 in a deployed environment without STRIPE_SECRET_KEY. No lego tests copied; tests/unit/billing.test.ts covers the adaptations."
+      "updated": "2026-12-22",
+      "notes": "Postgres store (postgres.ts, over DATABASE_URL) replaces the lego's Supabase store; metadata carries the project and env tags the emergy.cloud webhook relay routes by; the glue also refuses its in-memory store in a deployed environment (503), except the customer read that account deletion starts with. No lego tests copied; tests/unit/billing.test.ts covers the adaptations."
     },
     {
       "name": "version-endpoint",

@@ -1,4 +1,4 @@
-// Adapted from /common/legos/node/stripe-billing@1.0.0 (dvk-common dfb9868). Owned by this project.
+// Adapted from /common/legos/node/stripe-billing@1.1.0 (dvk-common b778d51). Owned by this project.
 // Lego stripe-billing: subscriptions on Stripe for any product. Checkout for a plan (the portal when the user already
 // pays: never two subscriptions), the customer portal, the webhook that mirrors each subscription into the product's
 // own table, stop at period end, cancel all (account deletion). recapify.app's provider design (core/billing/
@@ -55,8 +55,8 @@ export interface StripeBillingOptions {
   trialDays?: (userId: string, plan: string) => Promise<number | undefined> | number | undefined;
   /**
    * Tags added to the Checkout Session and to the subscription it creates (`metadata`, `subscription_data.metadata`).
-   * Divergence from the lego: the emergy.cloud webhook relay routes each event to its project (`project`) and, in
-   * test mode, to its environment (`env`) by these tags.
+   * The emergy.cloud webhook relay routes each event to its project (`project`) and, in test mode, to its environment
+   * (`env`) by these tags.
    */
   metadata?: () => Record<string, string>;
   /** A portal configuration id (STRIPE_PORTAL_CONFIGURATION). */
@@ -229,9 +229,10 @@ export function createStripeBilling(o: StripeBillingOptions) {
     async handleWebhook(rawBody: string, signature: string | null): Promise<{ type: string }> {
       const secret = o.webhookSecret();
       if (!secret) throw new BillingError("STRIPE_WEBHOOK_SECRET is not configured", 503);
+      const stripe = o.stripe(); // outside the try: a missing key is a 503, not a bad signature
       let event: { type: string; data: { object: Record<string, unknown> } };
       try {
-        event = await o.stripe().webhooks.constructEventAsync(rawBody, signature ?? "", secret);
+        event = await stripe.webhooks.constructEventAsync(rawBody, signature ?? "", secret);
       } catch {
         throw new BillingError("Invalid webhook signature", 400);
       }

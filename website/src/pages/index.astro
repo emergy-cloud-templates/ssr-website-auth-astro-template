@@ -2,6 +2,7 @@
 import { WaitlistForm } from "../components/WaitlistForm";
 import { siteConfig } from "../config/site";
 import Layout from "../layouts/Layout.astro";
+import { waitlistOpen } from "../lib/waitlist-wiring";
 
 const user = Astro.locals.user;
 
@@ -82,12 +83,14 @@ const features = [
       ))}
     </ul>
 
-    <section class="mx-auto mt-20 max-w-xl text-center" aria-labelledby="waitlist-heading">
-      <h2 id="waitlist-heading" class="text-2xl font-bold text-content">
-        Join the waitlist
-      </h2>
-      <p class="mt-2 mb-6 text-sm text-content-muted">Leave your email address to hear when we launch.</p>
-      <WaitlistForm client:load />
-    </section>
+    {waitlistOpen() && (
+      <section class="mx-auto mt-20 max-w-xl text-center" aria-labelledby="waitlist-heading">
+        <h2 id="waitlist-heading" class="text-2xl font-bold text-content">
+          Join the waitlist
+        </h2>
+        <p class="mt-2 mb-6 text-sm text-content-muted">Leave your email address to hear when we launch.</p>
+        <WaitlistForm client:load />
+      </section>
+    )}
   </main>
 </Layout>
