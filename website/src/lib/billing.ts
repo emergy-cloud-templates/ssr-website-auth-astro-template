@@ -39,6 +39,12 @@ const current = (): BillingStore => {
   throw new BillingError("Payments have no database in this environment (DATABASE_URL).", 503);
 };
 
+/**
+ * Whether anyone can have a subscription here: with a Stripe key, or on the fake Stripe and the in-memory tables of
+ * local development. Deleting an account asks it, so a project without payments needs no billing tables for that.
+ */
+export const paymentsOn = (): boolean => Boolean(getSecret("STRIPE_SECRET_KEY")) || (isLocal() && !getDb());
+
 export const billing = createStripeBilling({
   stripe: () => {
     const key = getSecret("STRIPE_SECRET_KEY");

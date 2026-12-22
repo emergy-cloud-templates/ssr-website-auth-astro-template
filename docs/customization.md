@@ -106,10 +106,13 @@ or add your own storage behind an interface the way `src/lib/supabase-auth` does
 
 ## Clean up on account deletion
 
-`onDeleteAccount` in `website/src/lib/auth.ts` marks the spot: delete or
-anonymize data that is not covered by a database cascade (files in storage,
-records in third-party services) there; it runs before the auth account is
-deleted.
+`onDeleteAccount` in `website/src/lib/auth.ts` runs before the auth account is
+deleted. It ends the user's Stripe subscriptions at once, without a refund of
+the unused period (when payments are on, see
+[Platform services](platform-services.md#payments)): a deleted user could not
+sign in to stop them. An error there keeps the account, so nobody is charged for
+an account that is gone. Delete or anonymize in it the data that is not covered
+by a database cascade (files in storage, records in third-party services).
 
 ## Emails that work across devices
 
