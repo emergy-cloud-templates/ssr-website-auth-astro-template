@@ -158,7 +158,8 @@ back into an API Gateway result:
 - **Secrets first.** `lambda.js` loads the environment's Secrets Manager JSON
   into `process.env`, then imports the Astro build, once per container. A read
   that fails for a temporary reason (throttling, the network) is not kept: the
-  next request boots again.
+  next request reads again. A build that fails to load ends the process with its
+  error in the log, and Lambda starts a new container.
 - **Self-contained bundle.** `vite.ssr.noExternal: true` bundles every npm
   dependency into `dist/server`; `pnpm prepare:aws` assembles `ssr_dist/`
   (`lambda.js`, `shim.js`, `loadSecrets.cjs`, `dist/server`). The smoke test

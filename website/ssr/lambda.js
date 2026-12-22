@@ -1,5 +1,5 @@
 // AWS Lambda entry point for the Astro SSR build (handler: "lambda.handler").
-// Adapted from /common/legos/node/astro-ssr-lambda@2.2.0 (dvk-common 08a5d2a). This
+// Adapted from /common/legos/node/astro-ssr-lambda@3.0.0 (dvk-common b71016f). This
 // repo's copy is the lego's origin: change the lego, then pull it here with update-lego.
 // `pnpm prepare:aws` copies this file, shim.js and the Astro server build into
 // ssr_dist/, which is zipped and deployed. See docs/architecture.md.
@@ -17,18 +17,25 @@ const USE_SECRETS = true;
 const require = createRequire(import.meta.url);
 
 // Secrets first, THEN the app: the import is deferred so configuration read
-// at module load already sees them. Resolved once per container; a failure is
-// forgotten, so the next request boots again instead of failing for as long as
-// the container lives.
+// at module load already sees them. Resolved once per container.
+// - A secret read that failed is forgotten: the next request reads again,
+//   instead of failing for as long as the container lives.
+// - An app that failed to load ends the process: Node keeps a module's failed
+//   evaluation, so no later import can succeed here. Lambda starts a new one.
 let ready = null;
+const secrets = () => (USE_SECRETS ? require("./loadSecrets.cjs").loadSecrets() : Promise.resolve());
 const boot = () =>
-  (ready ??= (USE_SECRETS ? require("./loadSecrets.cjs").loadSecrets() : Promise.resolve())
-    .then(() => import("./dist/server/entry.mjs"))
+  (ready ??= secrets()
     .catch((error) => {
       ready = null;
       throw error;
-    }));
-// Start during init, before the first request. A failure here is not lost: that request boots again and reports it.
+    })
+    .then(() => import("./dist/server/entry.mjs").catch(endContainer)));
+function endContainer(error) {
+  console.error("[boot] the app failed to load, this container ends:", error);
+  process.exit(1);
+}
+// Start during init, before the first request. A read that fails here is not lost: that request reads again.
 boot().catch(() => {});
 
 function log(entry) {

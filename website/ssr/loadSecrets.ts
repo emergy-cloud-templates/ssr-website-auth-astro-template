@@ -1,7 +1,7 @@
 // Loads this environment's runtime configuration at cold start: the project's own secret in AWS Secrets
 // Manager, then the platform config (an SSM SecureString the emergy.cloud platform delivers).
 // Bundled to loadSecrets.cjs by `pnpm prepare:aws` and called by lambda.js before the Astro app is imported.
-// Adapted from /common/legos/node/astro-ssr-lambda@2.2.0 (dvk-common 08a5d2a), then extended here with the
+// Adapted from /common/legos/node/astro-ssr-lambda@3.0.0 (dvk-common b71016f), then extended here with the
 // platform config (see .legos.json). Change the lego, then pull it here with update-lego.
 import { GetSecretValueCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
