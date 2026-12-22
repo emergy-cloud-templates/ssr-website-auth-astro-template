@@ -93,10 +93,11 @@ sequenceDiagram
 Pages and API routes never import a provider. They use `AuthService`
 (`lib/supabase-auth/types.ts`): `getUser`, `signIn`, `signUp`, `signOut`,
 `requestPasswordReset`, `verifyCallback`, `verifyPassword`, `updatePassword`,
-`updateProfile`, `deleteAccount`. Failures users should see are `AuthError`s
-with a small set of codes (`invalid_credentials`, `rate_limited`, ...), mapped
-to HTTP responses in one place (`lib/supabase-auth/errors.ts`). Anything else is logged and
-answered with a generic message: internals never reach the browser.
+`updateProfile`, `checkDeleteAccount`, `deleteAccount`. Failures users should
+see are `AuthError`s with a small set of codes (`invalid_credentials`,
+`rate_limited`, ...), mapped to HTTP responses in one place
+(`lib/supabase-auth/errors.ts`). Anything else is logged and answered with a
+generic message: internals never reach the browser.
 
 | | Supabase provider | Local provider |
 | --- | --- | --- |

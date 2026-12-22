@@ -1,4 +1,4 @@
-// Adapted from /common/legos/node/supabase-auth@1.0.0 (dvk-common d587e16). Owned by this project.
+// Adapted from /common/legos/node/supabase-auth@1.1.0 (dvk-common 474f9c8). Owned by this project.
 // Origin: ssr-website-auth-astro-template - website/src/lib/http.ts (ff4d19d). Lego supabase-auth; adapt per
 // project, see README.md.
 import { jsonError } from "../api-route/http.ts";
@@ -15,6 +15,8 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, [status: number, message
   signup_failed: [400, "Unable to create an account with these details. Please try again."],
   rate_limited: [429, "Too many attempts. Please wait a moment and try again."],
   not_configured: [501, "This feature is not configured on the server."],
+  // onDeleteAccount has run (lib/auth.ts), the auth account is still there: name here what the hook ends or deletes.
+  deletion_incomplete: [500, "Your account could not be deleted, but any paid plan has ended. Please try again."],
   unexpected: [500, "An unexpected error occurred. Please try again."],
 };
 

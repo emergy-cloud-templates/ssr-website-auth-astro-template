@@ -17,8 +17,8 @@ export const auth = createAuthKit({
   rules,
   appName: siteConfig.name,
   routes: { protected: PROTECTED_ROUTES, home: "/dashboard" },
-  // Before the auth account goes: end the user's Stripe subscriptions, because nobody could sign in to stop them
-  // afterwards. An error keeps the account. Delete your own application data for this user here too (see
+  // Before the auth account goes, once it can go: end the user's Stripe subscriptions, because nobody could sign in to
+  // stop them afterwards. An error keeps the account. Delete your own application data for this user here too (see
   // docs/customization.md).
   onDeleteAccount: async (user) => {
     // Imported here: the middleware loads this file at every cold start, and only a deletion needs the Stripe SDK.

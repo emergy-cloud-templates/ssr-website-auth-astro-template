@@ -1,4 +1,4 @@
-// Adapted from /common/legos/node/supabase-auth@1.0.0 (dvk-common d587e16). Owned by this project.
+// Adapted from /common/legos/node/supabase-auth@1.1.0 (dvk-common 474f9c8). Owned by this project.
 // Origin: ssr-website-auth-astro-template - website/src/pages/api/{auth,account}/*.ts and pages/auth/callback.ts
 // (ff4d19d); Google sign-in from recapify.app (6ab8a9b). Lego supabase-auth; adapt per project, see README.md.
 //
@@ -35,7 +35,10 @@ export interface AuthHandlerOptions {
   config(): AuthConfig;
   /** The word the delete form asks for (auth-forms DeleteAccountForm `confirmWord`, default "DELETE"). */
   deleteConfirmWord?: string;
-  /** Delete the app's own data for this user before the auth account goes (rows, files, a Stripe customer). */
+  /**
+   * Delete the app's own data for this user before the auth account goes (rows, files, a Stripe subscription). It runs
+   * again when the user tries again after a failure, so it must accept that its work is already done.
+   */
   onDeleteAccount?(user: AuthUser): Promise<void>;
   /** Where signing out lands (default "/"). */
   afterSignOut?: string;
@@ -186,7 +189,7 @@ export function createAuthHandlers(o: AuthHandlerOptions) {
       }
     },
 
-    /** POST confirmation, password -> { ok }; the app's own data goes first (onDeleteAccount). */
+    /** POST confirmation, password -> { ok }; the app's own data goes first (onDeleteAccount), once nothing refuses. */
     async deleteAccount(c: HandlerContext): Promise<Response> {
       const { auth, user } = locals(c);
       if (!user) return jsonError(SESSION_EXPIRED, 401);
@@ -197,8 +200,14 @@ export function createAuthHandlers(o: AuthHandlerOptions) {
       if (!password) return jsonError("Password is required.", 400);
       try {
         if (!(await auth.verifyPassword(password))) return jsonError("Password is incorrect.", 400);
+        // Before the hook: what it ends or deletes does not come back when the account then cannot go.
+        await auth.checkDeleteAccount?.();
         await o.onDeleteAccount?.(user);
-        await auth.deleteAccount();
+        await auth.deleteAccount().catch((error: unknown) => {
+          if (!o.onDeleteAccount) throw error;
+          log("[auth] the account is still there after onDeleteAccount", error);
+          throw new AuthError("deletion_incomplete");
+        });
         return json({ ok: true });
       } catch (error) {
         return fail(error);

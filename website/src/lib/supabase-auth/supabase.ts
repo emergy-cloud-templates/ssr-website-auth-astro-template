@@ -1,4 +1,4 @@
-// Adapted from /common/legos/node/supabase-auth@1.0.0 (dvk-common d587e16). Owned by this project.
+// Adapted from /common/legos/node/supabase-auth@1.1.0 (dvk-common 474f9c8). Owned by this project.
 // Origin: ssr-website-auth-astro-template - website/src/lib/auth/supabase.ts (ff4d19d); oauthUrl from
 // recapify.app (6ab8a9b). Lego supabase-auth; adapt per project, see README.md.
 //
@@ -114,6 +114,15 @@ export function createSupabaseAuth(
     return user;
   };
 
+  const adminClient = () => {
+    if (!config.secretKey) {
+      throw new AuthError("not_configured", "Set SUPABASE_SECRET_KEY on the server to enable account deletion.");
+    }
+    return factories.createClient(config.url, config.secretKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+  };
+
   return {
     provider: "supabase",
     supabase: client,
@@ -210,15 +219,16 @@ export function createSupabaseAuth(
       return user;
     },
 
+    async checkDeleteAccount() {
+      const user = await requireUser();
+      // The same key and the same server as the deletion, on a read.
+      const { error } = await adminClient().auth.admin.getUserById(user.id);
+      if (error) throw toAuthError(error);
+    },
+
     async deleteAccount() {
       const user = await requireUser();
-      if (!config.secretKey) {
-        throw new AuthError("not_configured", "Set SUPABASE_SECRET_KEY on the server to enable account deletion.");
-      }
-      const admin = factories.createClient(config.url, config.secretKey, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      });
-      const { error } = await admin.auth.admin.deleteUser(user.id);
+      const { error } = await adminClient().auth.admin.deleteUser(user.id);
       if (error) throw toAuthError(error);
 
       // The session now points at a deleted user: drop it locally. signOut()
