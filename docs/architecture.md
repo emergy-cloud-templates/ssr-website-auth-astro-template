@@ -196,8 +196,11 @@ flowchart LR
   `<project>_<env>_website_ssr`, distribution tagged `env` + `projectId`.
 - **Caching**: static paths use the managed CachingOptimized policy and a
   one-year immutable `Cache-Control`. The SSR policy has `default_ttl = 0`:
-  nothing is cached unless the response says so; cookies, query strings,
-  `Origin` and `x-viewer-host` reach the Lambda.
+  nothing is cached unless the response says so. Cookies, query strings and
+  every viewer header except `Host` reach the Lambda (AWS's
+  `Managed-AllViewerExceptHostHeader`), webhook signatures included. Of these
+  headers, only `Origin`, `x-viewer-host` and `Authorization` are in the cache
+  key: a page that asks to be cached must not vary on another one.
 - **Headers**: CSP, HSTS (one year + preload on prod), `X-Content-Type-Options`,
   `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`,
   `Cross-Origin-Opener-Policy`.
