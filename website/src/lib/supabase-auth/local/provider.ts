@@ -1,4 +1,4 @@
-// Adapted from /common/legos/node/supabase-auth@1.0.0 (dvk-common d587e16). Owned by this project.
+// Adapted from /common/legos/node/supabase-auth@1.1.0 (dvk-common 474f9c8). Owned by this project.
 // Origin: ssr-website-auth-astro-template - website/src/lib/auth/local/provider.ts (ff4d19d); the OAuth stand-in
 // from recapify.app (6ab8a9b). Lego supabase-auth; adapt per project, see README.md.
 import { randomUUID } from "node:crypto";
@@ -315,6 +315,10 @@ export function createLocalAuth(options: LocalAuthOptions): AuthService {
       const user = toAuthUser({ ...row, name });
       currentUser = Promise.resolve(user);
       return user;
+    },
+
+    async checkDeleteAccount() {
+      await requireUserRow();
     },
 
     async deleteAccount() {

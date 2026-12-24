@@ -93,10 +93,11 @@ sequenceDiagram
 Pages and API routes never import a provider. They use `AuthService`
 (`lib/supabase-auth/types.ts`): `getUser`, `signIn`, `signUp`, `signOut`,
 `requestPasswordReset`, `verifyCallback`, `verifyPassword`, `updatePassword`,
-`updateProfile`, `deleteAccount`. Failures users should see are `AuthError`s
-with a small set of codes (`invalid_credentials`, `rate_limited`, ...), mapped
-to HTTP responses in one place (`lib/supabase-auth/errors.ts`). Anything else is logged and
-answered with a generic message: internals never reach the browser.
+`updateProfile`, `checkDeleteAccount`, `deleteAccount`. Failures users should
+see are `AuthError`s with a small set of codes (`invalid_credentials`,
+`rate_limited`, ...), mapped to HTTP responses in one place
+(`lib/supabase-auth/errors.ts`). Anything else is logged and answered with a
+generic message: internals never reach the browser.
 
 | | Supabase provider | Local provider |
 | --- | --- | --- |
@@ -156,7 +157,10 @@ back into an API Gateway result:
   binary responses are returned base64-encoded (`binary_media_types = */*`).
 - **Cookies.** `multiValueHeaders` keep several `Set-Cookie` headers apart.
 - **Secrets first.** `lambda.js` loads the environment's Secrets Manager JSON
-  into `process.env`, then imports the Astro build, once per container.
+  into `process.env`, then imports the Astro build, once per container. A read
+  that fails for a temporary reason (throttling, the network) is not kept: the
+  next request reads again. A build that fails to load ends the process with its
+  error in the log, and Lambda starts a new container.
 - **Self-contained bundle.** `vite.ssr.noExternal: true` bundles every npm
   dependency into `dist/server`; `pnpm prepare:aws` assembles `ssr_dist/`
   (`lambda.js`, `shim.js`, `loadSecrets.cjs`, `dist/server`). The smoke test
@@ -196,8 +200,11 @@ flowchart LR
   `<project>_<env>_website_ssr`, distribution tagged `env` + `projectId`.
 - **Caching**: static paths use the managed CachingOptimized policy and a
   one-year immutable `Cache-Control`. The SSR policy has `default_ttl = 0`:
-  nothing is cached unless the response says so; cookies, query strings,
-  `Origin` and `x-viewer-host` reach the Lambda.
+  nothing is cached unless the response says so. Cookies, query strings and
+  every viewer header except `Host` reach the Lambda (AWS's
+  `Managed-AllViewerExceptHostHeader`), webhook signatures included. Of these
+  headers, only `Origin`, `x-viewer-host` and `Authorization` are in the cache
+  key: a page that asks to be cached must not vary on another one.
 - **Headers**: CSP, HSTS (one year + preload on prod), `X-Content-Type-Options`,
   `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`,
   `Cross-Origin-Opener-Policy`.

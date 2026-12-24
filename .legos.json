@@ -5,8 +5,8 @@
       "name": "astro-ssr-lambda",
       "tech": "node",
       "layer": "backend",
-      "version": "2.0.0",
-      "source": "e1830c4",
+      "version": "3.0.1",
+      "source": "6034086",
       "paths": [
         "website/ssr/lambda.js",
         "website/ssr/shim.js",
@@ -16,8 +16,8 @@
         "website/ssr/smoke-test.mjs",
         "website/scripts/prepare-aws.mjs"
       ],
-      "updated": "2026-10-28",
-      "notes": "This copy is the lego's origin; the smoke test keeps the template's auth checks. Diverges from the lego: loadSecrets.ts also reads the platform config (SSM SecureString PLATFORM_CONFIG_PARAM, /emergy/<project_id>/<env>) under the own secret, with @aws-sdk/client-ssm; to give back to the lego."
+      "updated": "2026-12-22",
+      "notes": "This copy is the lego's origin; the smoke test keeps the template's auth checks. Diverges from the lego: loadSecrets.ts also reads the platform config (SSM SecureString PLATFORM_CONFIG_PARAM, /emergy/<project_id>/<env>) under the own secret, with @aws-sdk/client-ssm; to give back to the lego. Its list of final errors also has the Parameter Store ones (an absent parameter is normal). 2.1.0 (scheduled tasks) not taken: nothing here runs on a schedule."
     },
     {
       "name": "ui-primitives",
@@ -73,8 +73,8 @@
       "name": "supabase-auth",
       "tech": "node",
       "layer": "backend",
-      "version": "1.0.0",
-      "source": "d587e16",
+      "version": "1.1.0",
+      "source": "474f9c8",
       "paths": [
         "website/src/lib/supabase-auth",
         "website/src/lib/auth.ts",
@@ -85,23 +85,23 @@
         "website/src/pages/auth/google-demo.astro",
         "website/src/pages/dev/mailbox.astro"
       ],
-      "updated": "2026-10-30",
+      "updated": "2026-12-22",
       "notes": "The template is this lego's origin (lib/auth, config, http, routes, middleware, API routes). Its unit tests now live in the library; tests/unit/auth-wiring.test.ts checks the wiring here."
     },
     {
       "name": "stripe-billing",
       "tech": "node",
       "layer": "backend",
-      "version": "1.0.0",
-      "source": "dfb9868",
+      "version": "1.1.0",
+      "source": "b778d51",
       "paths": [
         "website/src/lib/stripe-billing",
         "website/src/lib/billing.ts",
         "website/src/pages/api/billing",
         "website/src/pages/api/stripe"
       ],
-      "updated": "2026-11-17",
-      "notes": "Postgres store (postgres.ts, over DATABASE_URL) replaces the lego's Supabase store; billing.ts adds a metadata option (project and env tags on Checkout, for the emergy.cloud webhook relay); the glue uses the fake Stripe only locally and answers 503 in a deployed environment without STRIPE_SECRET_KEY. No lego tests copied; tests/unit/billing.test.ts covers the adaptations."
+      "updated": "2026-12-22",
+      "notes": "Postgres store (postgres.ts, over DATABASE_URL) replaces the lego's Supabase store; metadata carries the project and env tags the emergy.cloud webhook relay routes by; the glue also refuses its in-memory store in a deployed environment (503), except the customer read that account deletion starts with. No lego tests copied; tests/unit/billing.test.ts covers the adaptations."
     },
     {
       "name": "version-endpoint",
@@ -114,6 +114,18 @@
       ],
       "updated": "2026-11-22",
       "notes": "a template: no name, a project made from it sets its own in astro.config.mjs"
+    },
+    {
+      "name": "website-ssr",
+      "tech": "terraform",
+      "layer": "infra",
+      "version": "1.2.0",
+      "source": "724f1af",
+      "paths": [
+        "infrastructure/modules/website_ssr"
+      ],
+      "updated": "2026-12-22",
+      "notes": "The template is this lego's origin. Without the optional inputs and outputs of 1.0.0 and 1.1.0 (extra_environment, extra_static_paths, content_security_policy, function_arn, host): the module is edited in place."
     }
   ]
 }

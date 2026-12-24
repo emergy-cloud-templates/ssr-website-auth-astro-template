@@ -1,3 +1,4 @@
+# Adapted from /common/legos/terraform/website-ssr@1.2.0 (dvk-common 724f1af), which was made from this module. Owned by this project.
 data "aws_region" "current" {}
 data "aws_caller_identity" "current" {}
 
@@ -122,6 +123,9 @@ resource "aws_cloudfront_function" "viewer_request" {
 # -----------------------------------------------------------------------------
 # SSR responses are NOT cached unless the page opts in with a Cache-Control
 # header (default_ttl = 0). Cookies and query strings reach the Lambda.
+# These headers are the cache key; the others reach the Lambda through the
+# origin request policy of the default behavior. Authorization must be here:
+# CloudFront drops it from a GET unless the cache policy names it.
 resource "aws_cloudfront_cache_policy" "website_ssr" {
   name        = "${local.name}-website_ssr"
   default_ttl = 0
@@ -138,7 +142,7 @@ resource "aws_cloudfront_cache_policy" "website_ssr" {
     headers_config {
       header_behavior = "whitelist"
       headers {
-        items = ["Origin", "X-Viewer-Host"]
+        items = ["Origin", "X-Viewer-Host", "Authorization"]
       }
     }
     query_strings_config {
@@ -305,11 +309,17 @@ resource "aws_cloudfront_distribution" "cdn" {
     }
   }
 
+  # origin_request_policy_id is AWS's Managed-AllViewerExceptHostHeader. Without
+  # it only the cache policy's headers reach the Lambda, and CloudFront silently
+  # drops the rest: webhook signatures (stripe-signature, webhook-signature,
+  # x-hub-signature-256), so every webhook is refused. Host stays out: API
+  # Gateway needs its own.
   default_cache_behavior {
     allowed_methods            = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"]
     cached_methods             = ["GET", "HEAD"]
     target_origin_id           = aws_api_gateway_rest_api.website_ssr.id
     cache_policy_id            = aws_cloudfront_cache_policy.website_ssr.id
+    origin_request_policy_id   = "b689b0a8-53d0-40ab-baf2-68738e2966ac"
     response_headers_policy_id = aws_cloudfront_response_headers_policy.html_secure.id
     compress                   = true
     viewer_protocol_policy     = "redirect-to-https"

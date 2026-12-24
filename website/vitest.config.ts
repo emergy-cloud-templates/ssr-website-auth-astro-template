@@ -7,6 +7,8 @@ const config: ViteUserConfig = {
     environment: "node",
     restoreMocks: true,
     unstubEnvs: true,
+    // The first import of the app inside a test compiles it: about 4 s alone, over Vitest's 5 s default on a busy runner.
+    testTimeout: 20_000,
   },
 };
 

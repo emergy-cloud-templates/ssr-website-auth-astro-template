@@ -1,5 +1,5 @@
 // AWS Lambda entry point for the Astro SSR build (handler: "lambda.handler").
-// Adapted from /common/legos/node/astro-ssr-lambda@2.0.0 (dvk-common e1830c4). This
+// Adapted from /common/legos/node/astro-ssr-lambda@3.0.0 (dvk-common b71016f). This
 // repo's copy is the lego's origin: change the lego, then pull it here with update-lego.
 // `pnpm prepare:aws` copies this file, shim.js and the Astro server build into
 // ssr_dist/, which is zipped and deployed. See docs/architecture.md.
@@ -18,9 +18,25 @@ const require = createRequire(import.meta.url);
 
 // Secrets first, THEN the app: the import is deferred so configuration read
 // at module load already sees them. Resolved once per container.
-const ssrReady = (USE_SECRETS ? require("./loadSecrets.cjs").loadSecrets() : Promise.resolve()).then(
-  () => import("./dist/server/entry.mjs"),
-);
+// - A secret read that failed is forgotten: the next request reads again,
+//   instead of failing for as long as the container lives.
+// - An app that failed to load ends the process: Node keeps a module's failed
+//   evaluation, so no later import can succeed here. Lambda starts a new one.
+let ready = null;
+const secrets = () => (USE_SECRETS ? require("./loadSecrets.cjs").loadSecrets() : Promise.resolve());
+const boot = () =>
+  (ready ??= secrets()
+    .catch((error) => {
+      ready = null;
+      throw error;
+    })
+    .then(() => import("./dist/server/entry.mjs").catch(endContainer)));
+function endContainer(error) {
+  console.error("[boot] the app failed to load, this container ends:", error);
+  process.exit(1);
+}
+// Start during init, before the first request. A read that fails here is not lost: that request reads again.
+boot().catch(() => {});
 
 function log(entry) {
   console.log(JSON.stringify({ ...entry, timestamp: new Date().toISOString() }));
@@ -34,7 +50,7 @@ export const handler = async (event) => {
     return { statusCode: 403, headers: { "content-type": "text/plain" }, body: "Forbidden" };
   }
 
-  const { handler: ssrHandler } = await ssrReady;
+  const { handler: ssrHandler } = await boot();
   const request = createRequest(event);
   const { response, result } = createResponse(event);
   try {

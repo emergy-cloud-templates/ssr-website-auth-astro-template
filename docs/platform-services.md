@@ -2,8 +2,9 @@
 
 A project created through [emergy.cloud](https://emergy.cloud) from this template can get a database with Google
 sign-in, analytics, an email waitlist and Stripe payments delivered for it. The platform owns those services; the
-template only knows how to read what the platform delivers. Nothing here is required: without the platform every
-piece falls back to a local or in-memory mode.
+template only knows how to read what the platform delivers. Nothing here is required: in local development every
+piece falls back to a local or in-memory mode. A deployed environment never does: a Lambda's memory goes with its
+container, so there a piece whose keys are missing is off (the waitlist and payments answer 503 and log why).
 
 ## How the keys arrive
 
@@ -35,13 +36,14 @@ environment.
 
 ## Waitlist
 
-`WaitlistForm` (home page) posts to `POST /api/waitlist` (`src/pages/api/waitlist.ts`, logic in
-`src/lib/waitlist.ts`): a hidden honeypot field, 5 sign-ups per IP per 10 minutes (in memory, so per Lambda
-container: a brake, not a guarantee), then an insert into `public.waitlist` through `DATABASE_URL`
-(`id bigserial primary key, email text unique not null, source text, created_at timestamptz default now()`, created
-by the platform; in memory without `DATABASE_URL`). With the three Brevo keys (prod only) it also calls Brevo's
-double opt-in endpoint; the person lands on `/waitlist/confirmed` after clicking the emailed link. Dev and staging get
-no Brevo keys: the row is stored and nothing is sent. The Brevo list is the source of truth for confirmation.
+`WaitlistForm` (home page, shown only where a sign-up can be kept: `waitlistOpen()`) posts to `POST /api/waitlist`
+(`src/pages/api/waitlist.ts`, logic in `src/lib/waitlist.ts`): a hidden honeypot field, 5 sign-ups per IP per 10
+minutes (in memory, so per Lambda container: a brake, not a guarantee), then an insert into `public.waitlist` through
+`DATABASE_URL` (`id bigserial primary key, email text unique not null, source text, created_at timestamptz default
+now()`, created by the platform). Without `DATABASE_URL` a deployed environment answers 503 and only local development
+stores in memory. With the three Brevo keys (prod only) it also calls Brevo's double opt-in endpoint; the person lands
+on `/waitlist/confirmed` after clicking the emailed link. Dev and staging get no Brevo keys: the row is stored and
+nothing is sent. The Brevo list is the source of truth for confirmation.
 
 ## Payments
 
@@ -52,12 +54,12 @@ The `stripe-billing` lego (`src/lib/stripe-billing/`, wired in `src/lib/billing.
 `pro_monthly`): adapt `plans` in `src/lib/billing.ts` and add your own plan page.
 
 - Without `STRIPE_SECRET_KEY` a deployed environment answers 503; only local development (no `ENV`, or
-  `ENV=local`) uses the in-memory fake Stripe.
+  `ENV=local`) uses the in-memory fake Stripe. The same goes for a missing `DATABASE_URL`: the webhook answers 503, so
+  Stripe sends the event again later instead of it being forgotten.
 - Checkout sessions and subscriptions carry `metadata.project` (`PROJECT_ID`) and, outside prod, `metadata.env`.
   The platform registers one Stripe webhook endpoint per billing entity and forwards each event to this app's
   `/api/stripe/webhook`, re-signed with `STRIPE_WEBHOOK_SECRET`, using those tags to find the project and the
-  environment. The lego's signature check works unchanged. Tags are a divergence from the lego (the `metadata`
-  option of `createStripeBilling`).
+  environment. The lego's signature check works unchanged. Tags are the `metadata` option of `createStripeBilling`.
 
 ## Moving off the platform
 

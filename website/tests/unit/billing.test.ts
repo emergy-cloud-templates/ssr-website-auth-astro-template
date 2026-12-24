@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // astro:env reads the environment through the adapter at runtime; the tests read process.env themselves.
 vi.mock("astro:env/server", () => ({ getSecret: (key: string) => process.env[key] }));
@@ -13,6 +13,11 @@ import {
   postgresBillingStore,
   signStripePayload,
 } from "../../src/lib/stripe-billing";
+
+// Whatever the shell has: local development, no Stripe and no database.
+beforeEach(() => {
+  for (const key of ["ENV", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "DATABASE_URL"]) vi.stubEnv(key, "");
+});
 
 describe("checkout metadata (the webhook relay routes by it)", () => {
   it("puts the project and env tags on the session and the subscription, next to the user and plan", async () => {
@@ -57,6 +62,59 @@ describe("a deployed environment without Stripe keys", () => {
     await expect(billing.handleWebhook(body, signStripePayload(body, "whsec_dev"))).rejects.toBeInstanceOf(
       BillingError,
     );
+  });
+
+  it("says a missing key is a missing key, not a bad signature", async () => {
+    vi.stubEnv("ENV", "prod");
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_env");
+    const body = JSON.stringify({ type: "invoice.paid", data: { object: {} } });
+    await expect(billing.handleWebhook(body, signStripePayload(body, "whsec_env"))).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+});
+
+describe("a deployed environment with Stripe but no database", () => {
+  beforeEach(() => {
+    vi.stubEnv("ENV", "prod");
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_unused");
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_env");
+  });
+  // The SDK's own classes, so that billing.ts' client never reaches the network.
+  const sdk = new Stripe("sk_test_unused");
+  const onStripe = (resource: object, method: string, answer: unknown) =>
+    vi.spyOn(Object.getPrototypeOf(resource), method as never).mockResolvedValue(answer as never);
+
+  it("refuses a webhook it cannot store, so Stripe sends it again", async () => {
+    const object = { id: "cs_1", mode: "subscription", subscription: "sub_1", client_reference_id: "u4" };
+    const body = JSON.stringify({ type: "checkout.session.completed", data: { object } });
+    const subscription = {
+      id: "sub_1",
+      customer: "cus_1",
+      status: "active",
+      metadata: { user_id: "u4" },
+      items: { data: [] },
+    };
+    onStripe(sdk.subscriptions, "retrieve", subscription);
+    await expect(billing.handleWebhook(body, signStripePayload(body, "whsec_env"))).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it("refuses a checkout before a customer is created in Stripe", async () => {
+    onStripe(sdk.prices, "list", { data: [{ id: "price_1" }] });
+    const created = onStripe(sdk.customers, "create", { id: "cus_1" });
+    onStripe(sdk.checkout.sessions, "create", { id: "cs_1", url: "https://checkout.test" });
+    await expect(
+      billing.checkoutUrl({ userId: "u4", email: "d@example.com", plan: "pro", origin: "https://x.test" }),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(created).not.toHaveBeenCalled();
+  });
+
+  it("still lets an account be deleted: nobody has a customer there", async () => {
+    const listed = onStripe(sdk.subscriptions, "list", { data: [] });
+    await expect(billing.cancelAll("u5")).resolves.toBeUndefined();
+    expect(listed).not.toHaveBeenCalled();
   });
 });
 

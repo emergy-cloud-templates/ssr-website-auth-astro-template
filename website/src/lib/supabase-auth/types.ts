@@ -1,4 +1,4 @@
-// Adapted from /common/legos/node/supabase-auth@1.0.0 (dvk-common d587e16). Owned by this project.
+// Adapted from /common/legos/node/supabase-auth@1.1.0 (dvk-common 474f9c8). Owned by this project.
 // Origin: ssr-website-auth-astro-template - website/src/lib/auth/types.ts (ff4d19d); OAuth and the local
 // Google stand-in from recapify.app (6ab8a9b). Lego supabase-auth; adapt per project, see README.md.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -26,6 +26,7 @@ export type AuthErrorCode =
   | "signup_failed"
   | "rate_limited"
   | "not_configured"
+  | "deletion_incomplete"
   | "unexpected";
 
 /** How long after following a reset link the password can be set without the current one. */
@@ -96,6 +97,11 @@ export interface AuthService {
    */
   isRecoverySession(): Promise<boolean>;
   updateProfile(profile: { name: string }): Promise<AuthUser>;
+  /**
+   * Throws when deleteAccount() could not work now (no secret key, a revoked one, the auth server is down). The
+   * handler calls it before `onDeleteAccount`, which cannot be undone. Without it nothing is checked first.
+   */
+  checkDeleteAccount?(): Promise<void>;
   deleteAccount(): Promise<void>;
   /** Where to send the visitor to sign in with an OAuth provider; they come back to `callbackUrl`. */
   oauthUrl(provider: OAuthProvider, callbackUrl: string): Promise<string>;
