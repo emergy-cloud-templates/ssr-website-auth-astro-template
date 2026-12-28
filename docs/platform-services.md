@@ -61,6 +61,32 @@ The `stripe-billing` lego (`src/lib/stripe-billing/`, wired in `src/lib/billing.
   `/api/stripe/webhook`, re-signed with `STRIPE_WEBHOOK_SECRET`, using those tags to find the project and the
   environment. The lego's signature check works unchanged. Tags are the `metadata` option of `createStripeBilling`.
 
+## Test database in a dvk env
+
+A project with no AWS account yet can use a test database on the platform's services host. In a dvk env (dvk's
+registry field `testDatabase`) the app then starts with these keys in its process, nothing to set up:
+`DATABASE_URL`, `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`, and `SITE_URL` (the env's own
+address). A key the project's own secret defines wins. Sign-up and sign-in work against it.
+
+It is also the one database an agent migrates itself: `test-db` says whether this env uses it, and the agent then runs
+the project's script as `test-db -- <db:migrate> dev --yes` (run from the repository). No `test-db` command, or a no:
+write the `.sql`, the owner runs it. This template ships no `db:migrate` script: the first change of the schema adds
+one (`db:migrate <env> [--yes]`, applies what is pending from `DATABASE_URL`, records it, exits non-zero on failure).
+
+Its limits:
+
+- PgBouncer in transaction mode: `prepare: false` (as `src/lib/db.ts` does), one transaction per migration, no session
+  lock or setting. So not `supabase db push`.
+- The app's role owns the database and the `public` schema, but cannot read or reference the `auth` schema: keep the
+  user id as a plain column, with no foreign key to `auth.users`.
+- No `auth.uid()`, no `authenticated` role and no `supabase.from()`: filter by the signed-in user in the server's own
+  queries.
+- One database for every env of the project: a migration reaches the other branches too. Only add; ask the owner
+  before dropping or wiping data.
+- **It has no `waitlist` or billing table.** With `DATABASE_URL` set the template leaves its in-memory store, so the
+  waitlist form fails until a first migration creates `public.waitlist` with the columns listed under
+  [Waitlist](#waitlist). Billing needs the tables of `src/lib/stripe-billing/sql/billing.sql` the same way.
+
 ## Moving off the platform
 
 Put your own values for the same keys in the project's own secret (they win over the platform config) and redeploy.
