@@ -34,6 +34,15 @@ environment for full isolation.
 `delete-infrastructure.yml` follow the emergy.cloud workflow contract: keep
 their file names and inputs if the project is managed by the platform.
 
+**Build** and **Update Infrastructure** take the AWS role only after the last
+step that runs the project's or its packages' scripts, so a bad package release
+finds no AWS credentials in its environment. Keep `npm` and `pnpm` above the
+login step. A package added to the Lambda layer needs its
+`infrastructure/lambda_layer/nodejs/package-lock.json` committed (run
+`npm install --package-lock-only` in that folder): CI installs it with `npm ci`
+and without install scripts, no longer with `npm install`. This completes step 3
+of [the layer readme](../infrastructure/lambda_layer/readme.md).
+
 ## Releasing
 
 ```mermaid

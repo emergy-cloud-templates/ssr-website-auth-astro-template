@@ -13,7 +13,6 @@ override.tf.json
 !*.tfvars.example
 infrastructure/.build/
 infrastructure/lambda_layer/nodejs/node_modules/
-infrastructure/lambda_layer/nodejs/package-lock.json
 
 # Build artifacts
 *.zip

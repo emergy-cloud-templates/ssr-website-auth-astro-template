@@ -72,6 +72,10 @@ export const POST = defineRoute({ name: "/api/projects/create", auth: "user" }, 
 
 ## Store data for each user (Supabase)
 
+The SQL and `supabase.from()` below need hosted Supabase (or the local CLI stack). The platform's database and the
+test database of a dvk env have neither `auth.uid()` nor a data API: see
+[Test database in a dvk env](platform-services.md#test-database-in-a-dvk-env).
+
 Use Postgres tables with **row level security**, queried with the request's
 Supabase client so the policies see the signed-in user:
 
